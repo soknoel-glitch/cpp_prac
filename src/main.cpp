@@ -1,66 +1,58 @@
-
 #include "../include/DynamicArray.h"
 #include <iostream>
+#include <string>
 #include <stdexcept>
-#include <new>
-#include <cstdlib>
-
-bool failAllocation = false;
-
-void* operator new[](std::size_t size) {
-    if (failAllocation)
-        throw std::bad_alloc();
-
-    if (void* ptr = std::malloc(size == 0 ? 1 : size))
-        return ptr;
-
-    throw std::bad_alloc();
-}
-
-void operator delete[](void* ptr) noexcept {
-    std::free(ptr);
-}
-
-void operator delete[](void* ptr, std::size_t) noexcept {
-    std::free(ptr);
-}
+#include <typeinfo>
 
 int main() {
-    DynamicArray arrA(3);
-    arrA.set(0, 10);
-    arrA.set(1, 20);
-    arrA.set(2, 30);
-    arrA.print();
+    DynamicArray<int> a(3);
+    a.set(0, 10);
+    a.set(1, 20);
+    a.set(2, 30);
 
-    DynamicArray arrB(arrA);
-    arrA.pushBack(40);
+    DynamicArray<int> b(a);
+    b.set(0, 15);
 
-    std::cout << "Addition: ";
-    arrA.add(arrB);
-    arrA.print();
+    std::cout << "Array A: " << a << std::endl;
+    std::cout << "Array B: " << b << std::endl;
+    std::cout << "Distance: " << a.distance(b) << std::endl;
 
-    std::cout << "Subtraction: ";
-    arrA.subtract(arrB);
-    arrA.print();
+    DynamicArray<double> d(2);
+    d.set(0, 1.5);
+    d.set(1, 150.7);
+
+    std::cout << "Double array: " << d << std::endl;
+
+    DynamicArray<std::string> s(2);
+    s.set(0, "Hello");
+    s.set(1, "World");
+    s.pushBack("C++");
+
+    std::cout << "String array: " << s << std::endl;
 
     try {
-        arrA.get(10);
-    } catch (const std::out_of_range& e) {
-        std::cout << "out_of_range: " << e.what() << std::endl;
-    }
-
-    try {
-        arrA.set(0, 150);
+        a.set(0, 150);
     } catch (const std::invalid_argument& e) {
-        std::cout << "invalid_argument: " << e.what() << std::endl;
+        std::cout << e.what() << std::endl;
     }
 
     try {
-        failAllocation = true;
-        DynamicArray arrC(10);
-    } catch (const std::bad_alloc& e) {
-        failAllocation = false;
-        std::cout << "bad_alloc: " << e.what() << std::endl;
+        a.get(10);
+    } catch (const std::out_of_range& e) {
+        std::cout << e.what() << std::endl;
+    }
+
+    try {
+        s.distance(s);
+    } catch (const std::bad_typeid& e) {
+        std::cout << e.what() << std::endl;
+    }
+
+    try {
+        a.pushBack(40);
+        a.distance(b);
+    } catch (const std::invalid_argument& e) {
+        std::cout << e.what() << std::endl;
     }
 
     return 0;
