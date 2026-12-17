@@ -1,105 +1,111 @@
 #include "../include/DynamicArray.h"
 #include <iostream>
-#include <string>
-#include <stdexcept>
-#include <typeinfo>
+#include <utility>
+#include <cassert>
+
+void processArray(DynamicArray<int> arr) {
+    std::cout << "Array in function: " << arr << std::endl;
+    std::cout << "Data address: "
+              << static_cast<const void*>(arr.begin())
+              << std::endl;
+}
 
 int main() {
-    std::cout << "Task 1: Index operator\n";
-
     DynamicArray<int> a(3);
     a[0] = 10;
     a[1] = 20;
     a[2] = 30;
 
-    std::cout << "Array A: " << a << std::endl;
-    std::cout << "A[1]: " << static_cast<int>(a[1])
+    std::cout << "Original array: " << a << std::endl;
+
+    std::cout << "\nTask 1: Copy assignment\n";
+
+    DynamicArray<int> b(2);
+    b = a;
+
+    std::cout << "Array B: " << b << std::endl;
+
+    assert(a == b);
+
+    b[0] = 50;
+
+    assert(a.get(0) == 10);
+
+    b = b;
+    std::cout << "Self-assignment: " << b << std::endl;
+
+    DynamicArray<int> c(1);
+    c = b = a;
+
+    assert(c == a && b == a);
+
+    std::cout << "Chain assignment: " << c << std::endl;
+
+    std::cout << "\nTask 2: Move constructor\n";
+
+    const int* oldData = b.begin();
+
+    DynamicArray<int> d(std::move(b));
+
+    assert(d.begin() == oldData);
+    assert(b.getSize() == 0);
+    assert(b.begin() == nullptr);
+
+    std::cout << "Array D: " << d << std::endl;
+    std::cout << "Array B size: "
+              << b.getSize() << std::endl;
+
+    std::cout << "\nTask 3: Move assignment\n";
+
+    DynamicArray<int> e(2);
+
+    oldData = d.begin();
+
+    e = std::move(d);
+
+    assert(e.begin() == oldData);
+    assert(d.getSize() == 0);
+    assert(d.begin() == nullptr);
+
+    std::cout << "Array E: " << e << std::endl;
+    std::cout << "Array D size: "
+              << d.getSize() << std::endl;
+
+    e = std::move(e);
+
+    assert(e.getSize() == 3);
+
+    std::cout << "Self-move assignment: "
+              << e << std::endl;
+
+    std::cout << "\nTask 4: Copy and move\n";
+
+    std::cout << "Original data address: "
+              << static_cast<const void*>(a.begin())
               << std::endl;
 
-    const DynamicArray<int>& ca = a;
-    std::cout << "Const A[0]: " << ca[0] << std::endl;
+    std::cout << "\nPassing by copy:\n";
 
-    try {
-        a[10] = 5;
-    } catch (const std::out_of_range& e) {
-        std::cout << e.what() << std::endl;
-    }
+    processArray(a);
 
-    try {
-        a[0] = 150;
-    } catch (const std::invalid_argument& e) {
-        std::cout << e.what() << std::endl;
-    }
+    std::cout << "Array after copy: "
+              << a << std::endl;
 
-    std::cout << "\nTask 2: Comparison operators\n";
+    std::cout << "\nPassing by move:\n";
 
-    DynamicArray<int> b(a);
+    processArray(std::move(a));
 
-    std::cout << std::boolalpha;
-    std::cout << "A == B: " << (a == b) << std::endl;
+    std::cout << "Array size after move: "
+              << a.getSize() << std::endl;
 
-    b[0] = 5;
+    assert(a.getSize() == 0);
+    assert(a.begin() == nullptr);
 
-    std::cout << "A != B: " << (a != b) << std::endl;
+    a.pushBack(25);
 
-    std::cout << "\nTask 3: Arithmetic operators\n";
+    std::cout << "Reused array: " << a << std::endl;
 
-    a += b;
-    std::cout << "A += B: " << a << std::endl;
-
-    a -= b;
-    std::cout << "A -= B: " << a << std::endl;
-
-    a += 5;
-    std::cout << "A += 5: " << a << std::endl;
-
-    a -= 5;
-    std::cout << "A -= 5: " << a << std::endl;
-
-    DynamicArray<int> c(2);
-    c[0] = 1;
-    c[1] = 2;
-
-    a += c;
-    std::cout << "Different sizes: " << a << std::endl;
-    a -= c;
-
-    std::cout << "\nTask 4: Iterators\n";
-
-    for (const auto& x : ca) {
-        std::cout << x << " ";
-    }
-    std::cout << std::endl;
-
-    for (auto& x : a) {
-        x += 1;
-    }
-
-    std::cout << "Modified array: " << a << std::endl;
-
-    std::cout << "\nPrevious tasks\n";
-
-    std::cout << "Distance: " << a.distance(b)
-              << std::endl;
-
-    DynamicArray<double> d(2);
-    d[0] = 1.5;
-    d[1] = 150.7;
-
-    std::cout << "Double array: " << d << std::endl;
-
-    DynamicArray<std::string> s(2);
-    s[0] = "Hello";
-    s[1] = "World";
-    s.pushBack("C++");
-
-    std::cout << "String array: " << s << std::endl;
-
-    try {
-        s += s;
-    } catch (const std::bad_typeid& e) {
-        std::cout << e.what() << std::endl;
-    }
+    std::cout << "\nAll tests passed!" << std::endl;
 
     return 0;
 }

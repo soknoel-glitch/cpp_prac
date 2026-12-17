@@ -77,6 +77,44 @@ public:
         delete[] data;
     }
 
+    DynamicArray& operator=(const DynamicArray& other) {
+        if (this == &other)
+            return *this;
+
+        std::unique_ptr<T[]> temp(new T[other.size]);
+
+        for (int i = 0; i < other.size; i++)
+            temp[i] = other.data[i];
+
+        delete[] data;
+        data = temp.release();
+        size = other.size;
+
+        return *this;
+    }
+
+    DynamicArray(DynamicArray&& other) noexcept
+        : data(other.data), size(other.size) {
+
+        other.data = nullptr;
+        other.size = 0;
+    }
+
+    DynamicArray& operator=(DynamicArray&& other) noexcept {
+        if (this == &other)
+            return *this;
+
+        delete[] data;
+
+        data = other.data;
+        size = other.size;
+
+        other.data = nullptr;
+        other.size = 0;
+
+        return *this;
+    }
+
     void print() const {
         std::cout << *this << std::endl;
     }
@@ -213,7 +251,7 @@ public:
     }
 
     T* end() {
-        return data + size;
+        return size == 0 ? data : data + size;
     }
 
     const T* begin() const {
@@ -221,7 +259,7 @@ public:
     }
 
     const T* end() const {
-        return data + size;
+        return size == 0 ? data : data + size;
     }
 
     friend std::ostream& operator<<(
