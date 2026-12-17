@@ -26,7 +26,35 @@ private:
         }
     }
 
+    void checkIndex(int index) const {
+        if (index < 0 || index >= size)
+            throw std::out_of_range("Invalid index");
+    }
+
 public:
+    class ElementProxy {
+    private:
+        DynamicArray& array;
+        int index;
+
+    public:
+        ElementProxy(DynamicArray& array, int index)
+            : array(array), index(index) {}
+
+        operator const T&() const {
+            return array.data[index];
+        }
+
+        ElementProxy& operator=(const T& value) {
+            array.set(index, value);
+            return *this;
+        }
+
+        ElementProxy& operator=(const ElementProxy& other) {
+            return *this = static_cast<const T&>(other);
+        }
+    };
+
     DynamicArray(int size) {
         if (size < 0)
             throw std::invalid_argument("Invalid size");
@@ -54,17 +82,13 @@ public:
     }
 
     void set(int index, const T& value) {
-        if (index < 0 || index >= size)
-            throw std::out_of_range("Invalid index");
-
+        checkIndex(index);
         validate(value);
         data[index] = value;
     }
 
     T get(int index) const {
-        if (index < 0 || index >= size)
-            throw std::out_of_range("Invalid index");
-
+        checkIndex(index);
         return data[index];
     }
 
@@ -88,21 +112,11 @@ public:
     }
 
     void add(const DynamicArray& other) {
-        if constexpr (std::is_arithmetic_v<T>) {
-            for (int i = 0; i < size && i < other.size; i++)
-                data[i] += other.data[i];
-        } else {
-            throw std::bad_typeid();
-        }
+        *this += other;
     }
 
     void subtract(const DynamicArray& other) {
-        if constexpr (std::is_arithmetic_v<T>) {
-            for (int i = 0; i < size && i < other.size; i++)
-                data[i] -= other.data[i];
-        } else {
-            throw std::bad_typeid();
-        }
+        *this -= other;
     }
 
     double distance(const DynamicArray& other) const {
@@ -124,8 +138,95 @@ public:
         }
     }
 
+    ElementProxy operator[](int index) {
+        checkIndex(index);
+        return ElementProxy(*this, index);
+    }
+
+    const T& operator[](int index) const {
+        checkIndex(index);
+        return data[index];
+    }
+
+    bool operator==(const DynamicArray& other) const {
+        if (size != other.size)
+            return false;
+
+        for (int i = 0; i < size; i++) {
+            if (!(data[i] == other.data[i]))
+                return false;
+        }
+
+        return true;
+    }
+
+    bool operator!=(const DynamicArray& other) const {
+        return !(*this == other);
+    }
+
+    DynamicArray& operator+=(const DynamicArray& other) {
+        if constexpr (std::is_arithmetic_v<T>) {
+            for (int i = 0; i < size && i < other.size; i++)
+                data[i] += other.data[i];
+        } else {
+            throw std::bad_typeid();
+        }
+
+        return *this;
+    }
+
+    DynamicArray& operator-=(const DynamicArray& other) {
+        if constexpr (std::is_arithmetic_v<T>) {
+            for (int i = 0; i < size && i < other.size; i++)
+                data[i] -= other.data[i];
+        } else {
+            throw std::bad_typeid();
+        }
+
+        return *this;
+    }
+
+    DynamicArray& operator+=(const T& value) {
+        if constexpr (std::is_arithmetic_v<T>) {
+            for (int i = 0; i < size; i++)
+                data[i] += value;
+        } else {
+            throw std::bad_typeid();
+        }
+
+        return *this;
+    }
+
+    DynamicArray& operator-=(const T& value) {
+        if constexpr (std::is_arithmetic_v<T>) {
+            for (int i = 0; i < size; i++)
+                data[i] -= value;
+        } else {
+            throw std::bad_typeid();
+        }
+
+        return *this;
+    }
+
+    T* begin() {
+        return data;
+    }
+
+    T* end() {
+        return data + size;
+    }
+
+    const T* begin() const {
+        return data;
+    }
+
+    const T* end() const {
+        return data + size;
+    }
+
     friend std::ostream& operator<<(
         std::ostream& os, const DynamicArray& arr) {
+
         for (int i = 0; i < arr.size; i++)
             os << arr.data[i] << " ";
 
